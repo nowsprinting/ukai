@@ -144,9 +144,15 @@ namespace Ukai.Internals
                 await _semaphore.WaitAsync(cancellationToken);
                 if (_stream != null)
                 {
+#if UNITY_WEBGL
+                    // Not FlushAsync/DisposeAsync: they run on the thread pool, which never runs on WebGL, so the
+                    // await would not return and the capture could not be stopped.
+                    _stream.Dispose();
+#else
                     await _stream.FlushAsync(cancellationToken);
                     _stream.Close();
                     await _stream.DisposeAsync();
+#endif
                     _stream = null;
                 }
             }

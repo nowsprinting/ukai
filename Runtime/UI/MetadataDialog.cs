@@ -237,7 +237,15 @@ namespace Ukai.UI
         {
             var yaml = _config.SerializeToString(_metadata);
             var path = _config.MetadataPath;
+#if UNITY_WEBGL
+            // Not WriteAllTextAsync: it runs on the thread pool, which never runs on WebGL, so the await would not
+            // return and the dialog would stay open.
+            cancellationToken.ThrowIfCancellationRequested();
+            File.WriteAllText(path, yaml, Encoding.UTF8);
+            await UniTask.CompletedTask; // Avoids CS1998
+#else
             await File.WriteAllTextAsync(path, yaml, Encoding.UTF8, cancellationToken);
+#endif
         }
 
         /// <summary>Handles a click on an assigned tag: confirm, then remove.</summary>
