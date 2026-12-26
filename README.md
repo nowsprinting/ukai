@@ -99,6 +99,9 @@ You can specify the following options for a replay.
 You can upload capture data to a backend, then search for it, download it, and replay it on another device.
 The built-in implementation uses BigQuery.
 
+> [!CAUTION]
+> The built-in BigQuery backend does not work on WebGL.
+
 ### Pipeline command integration (optional)
 
 By writing a thin wrapper, Ukai can receive capture data from a coding agent and replay it.

@@ -12,7 +12,8 @@ using Google.Cloud.BigQuery.V2;
 namespace Ukai.Backends.BigQuery
 {
     /// <summary>
-    /// Thin wrapper around <see cref="BigQueryClient.ExecuteQueryAsync"/>: switches to a thread-pool thread,
+    /// Thin wrapper around <see cref="BigQueryClient.ExecuteQueryAsync"/>: switches to a thread-pool thread
+    /// (except on WebGL),
     /// runs the query, calls <c>ThrowOnAnyError</c>, synchronously collects all rows (paging blocks the
     /// worker thread), converts each <c>BigQueryRow</c> to a <see cref="QueryResultRow"/>, then returns to
     /// the main thread.
@@ -29,7 +30,10 @@ namespace Ukai.Backends.BigQuery
         public async UniTask<IReadOnlyList<QueryResultRow>> ExecuteQueryAsync(QuerySpec query,
             CancellationToken cancellationToken)
         {
+#if !UNITY_WEBGL
+            // Not on WebGL: the thread pool never runs there, so the await would not return.
             await UniTask.SwitchToThreadPool();
+#endif
 
             IReadOnlyList<QueryResultRow> rows;
             try

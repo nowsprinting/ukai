@@ -34,7 +34,14 @@ namespace Ukai.Internals
             string? captureRawYaml = null;
             if (!previousUploaded)
             {
+#if UNITY_WEBGL
+                // Not the File.*Async methods, here and below: they run on the thread pool, which never runs on
+                // WebGL, so the await would not return.
+                cancellationToken.ThrowIfCancellationRequested();
+                captureRawYaml = File.ReadAllText(yamlFilePath);
+#else
                 captureRawYaml = await File.ReadAllTextAsync(yamlFilePath, cancellationToken);
+#endif
             }
 
             metadata.Uploaded = true;
@@ -58,7 +65,12 @@ namespace Ukai.Internals
             }
 
             var metaPath = Config.GetMetadataPath(yamlFilePath);
+#if UNITY_WEBGL
+            cancellationToken.ThrowIfCancellationRequested();
+            File.WriteAllText(metaPath, metadataRawYaml);
+#else
             await File.WriteAllTextAsync(metaPath, metadataRawYaml, cancellationToken);
+#endif
 
             await RegisterTagCandidatesBestEffortAsync(backend, normalizedTags, cancellationToken);
         }
@@ -78,9 +90,15 @@ namespace Ukai.Internals
             var yamlPath = Path.Combine(destinationDirectory, fileName + ".yaml");
             var metaPath = Config.GetMetadataPath(yamlPath);
 
+#if UNITY_WEBGL
+            cancellationToken.ThrowIfCancellationRequested();
+            File.WriteAllText(yamlPath, captureRawYaml);
+            File.WriteAllText(metaPath, metadataRawYaml);
+#else
             await UniTask.WhenAll(
                 File.WriteAllTextAsync(yamlPath, captureRawYaml, cancellationToken).AsUniTask(),
                 File.WriteAllTextAsync(metaPath, metadataRawYaml, cancellationToken).AsUniTask());
+#endif
         }
 
         /// <summary>
